@@ -44,7 +44,6 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.book.lastPage = c.index;
     c.dispose();
     super.dispose();
   }

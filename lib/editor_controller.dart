@@ -19,6 +19,7 @@ const markerColors = [0xFFFFE14D, 0xFF9BE58B, 0xFFFF9EBB, 0xFF8FD3FF, 0xFFFFBE73
 class EditorController extends ChangeNotifier {
   EditorController(this.store, this.book, {int? page})
       : images = PageImages(store, book.id) {
+    _openedAt;
     index = (page ?? book.lastPage).clamp(0, book.pages.length - 1);
     items = store.loadPage(book, this.page);
     if (this.page.template.isPlanner || this.page.pdf != null) tool = Tool.hand;
@@ -32,7 +33,8 @@ class EditorController extends ChangeNotifier {
   late List<Item> items;
   final List<List<Item>> _undo = [], _redo = [];
   Timer? _saveTimer;
-  bool _dirty = false;
+  bool _dirty = false, _prefsDirty = false;
+  late final int _openedAt = book.lastPage;
 
   /// While a finger or pen is down, saving waits so ink never stutters.
   bool busy = false;
@@ -59,7 +61,9 @@ class EditorController extends ChangeNotifier {
   }
 
   void _setPref(String key, Object value) {
-    store.set(key, value);
+    // Written with the next flush: a slider changes this many times a second.
+    store.settings[key] = value;
+    _prefsDirty = true;
     notifyListeners();
   }
 
@@ -134,13 +138,16 @@ class EditorController extends ChangeNotifier {
 
   /// Set when the last save failed (storage full, for example).
   bool saveFailed = false;
+  bool _leaving = false;
 
   void flush() {
     _saveTimer?.cancel();
-    if (!_dirty) return;
+    if (!_dirty && !_prefsDirty) return;
     final before = saveFailed;
     try {
-      store.savePage(book, page, items);
+      if (_prefsDirty) store.saveSettings();
+      _prefsDirty = false;
+      if (_dirty) store.savePage(book, page, items);
       _dirty = false;
       saveFailed = false;
     } catch (e) {
@@ -148,7 +155,7 @@ class EditorController extends ChangeNotifier {
       saveFailed = true;
       _saveTimer = Timer(const Duration(seconds: 5), flush);
     }
-    if (before != saveFailed) notifyListeners();
+    if (before != saveFailed && !_leaving) notifyListeners();
   }
 
   void undo() => _step(_undo, _redo);
@@ -388,8 +395,17 @@ class EditorController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _leaving = true;
     flush();
     _saveTimer?.cancel();
+    if (index != _openedAt) {
+      book.lastPage = index;
+      try {
+        store.saveBook(book, touch: false);
+      } catch (e) {
+        debugPrint('Last page not saved: $e');
+      }
+    }
     images.dispose();
     super.dispose();
   }

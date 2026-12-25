@@ -284,6 +284,8 @@ class EditorCanvasState extends State<EditorCanvas> with SingleTickerProviderSta
   void _move(PointerMoveEvent e) {
     if (e.pointer == _pointer) {
       _travel = max(_travel, (e.localPosition - _downView).distance);
+      // Keeps a pinch smooth when a second finger joins this one.
+      if (_touches.containsKey(e.pointer)) _touches[e.pointer] = e.localPosition;
       final p = _toPage(e.localPosition);
       final lifted = _sim == null;
       switch (_action) {

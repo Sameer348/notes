@@ -36,7 +36,7 @@ void main() {
     await t.tap(find.byTooltip('Quick note'));
     await t.pumpAndSettle();
     await t.drag(find.byType(EditorCanvas), const Offset(80, 40));
-    await t.pumpAndSettle();
+    await t.pump(); // leave before the timed save runs
     await t.pageBack();
     await t.pumpAndSettle();
     final b = store.books().first;

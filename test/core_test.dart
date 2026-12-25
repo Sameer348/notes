@@ -238,6 +238,31 @@ void main() {
     });
   });
 
+  test('the last page and tool settings are remembered', () {
+    final store = tempStore();
+    final b = Notebook(title: 'N', pages: [PageMeta(), PageMeta()]);
+    store.saveBook(b);
+    EditorController(store, b)
+      ..setTool(Tool.pen)
+      ..width = 9
+      ..goTo(1)
+      ..dispose();
+    final again = Store(store.root)..load();
+    expect(again.book(b.id)!.lastPage, 1);
+    expect(again.settings['width.pen'], 9);
+  });
+
+  test('an interrupted restore gets its old copy back', () {
+    final store = tempStore();
+    final b = Notebook(title: 'Safe', pages: [PageMeta()]);
+    store
+      ..saveBook(b)
+      ..set('welcomed', true);
+    store.bookDir(b.id).renameSync('${store.bookDir(b.id).path}.old');
+    store.load();
+    expect(store.books().single.title, 'Safe');
+  });
+
   test('settings of the wrong type fall back', () {
     final store = tempStore();
     File('${store.root.path}/settings.json').writeAsStringSync(jsonEncode({'fingerDraw': 'x', 'width.pen': 'y', 'color': 'z', 'welcomed': true}));

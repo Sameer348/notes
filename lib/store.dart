@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:path/path.dart' as p;
 
 import 'model.dart';
@@ -30,12 +31,23 @@ class Store extends ChangeNotifier {
 
   void load() {
     booksDir.createSync(recursive: true);
-    settings = _read(_settingsFile) as Json? ?? {};
+    final saved = _read(_settingsFile);
+    settings = saved is Json ? saved : {};
+    _finishRestore();
     reload();
     _purgeTrash();
     if (settings['welcomed'] != true) {
       set('welcomed', true);
       if (_books.isEmpty) addWelcome();
+    }
+  }
+
+  /// A restore that was cut off leaves the previous copy as `<id>.old`.
+  void _finishRestore() {
+    for (final d in booksDir.listSync().whereType<Directory>()) {
+      if (!d.path.endsWith('.old')) continue;
+      final target = Directory(d.path.substring(0, d.path.length - 4));
+      target.existsSync() ? d.deleteSync(recursive: true) : d.renameSync(target.path);
     }
   }
 
@@ -65,7 +77,7 @@ class Store extends ChangeNotifier {
         debugPrint('Skipped notebook $id: $e');
       }
     }
-    notifyListeners();
+    _notify();
   }
 
   bool _isCyclic(Folder f) {
@@ -74,6 +86,16 @@ class Store extends ChangeNotifier {
       if (!seen.add(c.id)) return true;
     }
     return false;
+  }
+
+  /// Screens save while they are being removed; listeners must wait a frame then.
+  void _notify() {
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => notifyListeners());
+    } else {
+      notifyListeners();
+    }
   }
 
   Object? _read(File f) {
@@ -101,9 +123,11 @@ class Store extends ChangeNotifier {
 
   void set(String key, Object? value) {
     settings[key] = value;
-    _write(_settingsFile, settings);
-    notifyListeners();
+    saveSettings();
+    _notify();
   }
+
+  void saveSettings() => _write(_settingsFile, settings);
 
   bool flag(String key, {bool or = false}) =>
       settings[key] is bool ? settings[key] as bool : or;
@@ -147,7 +171,7 @@ class Store extends ChangeNotifier {
     if (touch) b.updated = DateTime.now();
     _books[b.id] = b;
     _write(_bookFile(b.id), b.toJson());
-    notifyListeners();
+    _notify();
   }
 
   void trash(Notebook b) {
@@ -165,7 +189,7 @@ class Store extends ChangeNotifier {
     _books.remove(b.id);
     final d = bookDir(b.id);
     if (d.existsSync()) d.deleteSync(recursive: true);
-    notifyListeners();
+    _notify();
   }
 
   void _purgeTrash() {
@@ -222,7 +246,7 @@ class Store extends ChangeNotifier {
 
   void _saveFolders() {
     _write(_foldersFile, [for (final f in folders.values) f.toJson()]);
-    notifyListeners();
+    _notify();
   }
 
   // Pages

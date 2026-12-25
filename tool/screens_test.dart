@@ -10,7 +10,6 @@ import 'package:inkavo/editor_controller.dart';
 import 'package:inkavo/main.dart';
 import 'package:inkavo/model.dart';
 import 'package:inkavo/store.dart';
-import 'package:inkavo/templates.dart';
 
 import '../test/harness.dart';
 
