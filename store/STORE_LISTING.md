@@ -56,5 +56,10 @@ handwriting,notes,digital planner,pdf,annotate,stylus,journal,notebook,agenda,ca
 
 ## Images
 
-`store/screenshots/phone_*.png` (1080 × 1920), `store/screenshots/tablet_*.png` (1920 × 1200), `store/feature_graphic.png` (1024 × 500), `assets/icon/icon.png` (1024; Play needs it at 512).
-Apple needs its own sizes: take those from the iOS simulator on the Mac.
+Screens are rendered from the real app screens with sample notes; they are not device captures.
+
+- Google Play phone: `store/screenshots/phone_*.png` (1080 × 1920)
+- Google Play tablet: `store/screenshots/tablet_*.png` (1920 × 1200)
+- App Store iPhone 6.9": `store/screenshots/iphone_*.png` (1290 × 2796)
+- App Store iPad 13": `store/screenshots/ipad_*.png` (2064 × 2752)
+- Play icon: `store/icon_512.png`. Feature graphic: `store/feature_graphic.png` (1024 × 500)

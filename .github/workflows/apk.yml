@@ -10,7 +10,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,4 +26,18 @@ jobs:
         with:
           name: apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 3
+          retention-days: 14
+      # Unsigned on purpose: signing happens only on the release machine.
+      - run: flutter build appbundle --release
+      - name: Check that the release has no internet permission and no signature
+        run: |
+          M=$(find build/app/intermediates/merged_manifests/release -name AndroidManifest.xml | head -1)
+          test -n "$M"
+          ! grep -q 'android.permission.INTERNET' "$M"
+          grep 'uses-permission' "$M" || true
+          ! unzip -l build/app/outputs/bundle/release/app-release.aab | grep -E 'META-INF/.*\.(RSA|DSA|EC)$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-unsigned
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14

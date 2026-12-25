@@ -138,7 +138,8 @@ void main() {
   }
 
   void both(String name, Future<void> Function(WidgetTester t) go) {
-    for (final (kind, size, dpr) in [('phone', const Size(392.7, 698.2), 2.75), ('tablet', const Size(1200, 750), 1.6)]) {
+    for (final (kind, size, dpr) in [('phone', const Size(1080 / 2.75, 1920 / 2.75), 2.75), ('tablet', const Size(1200, 750), 1.6),
+      ('iphone', const Size(430, 932), 3.0), ('ipad', const Size(1032, 1376), 2.0)]) {
       testWidgets('$kind $name', (t) async {
         debugDisableShadows = false;
         await app(t, size, dpr: dpr, dark: name.contains('dark'));
